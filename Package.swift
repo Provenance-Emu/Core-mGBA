@@ -11,8 +11,8 @@ let package = Package(
     targets: [
         .binaryTarget(
             name: "libmGBA",
-            url: "https://github.com/Provenance-Emu/Core-mGBA/releases/download/v0.1.0/libmGBA.xcframework.zip",
-            checksum: "0000000000000000000000000000000000000000000000000000000000000000"
+            url: "https://github.com/Provenance-Emu/Core-mGBA/releases/download/v0.9.0/libmGBA.xcframework.zip",
+            checksum: "156cd9c7e27edb8a3e6d7b2f1ffa2692f4d65a3cd316269571946576a4bb99b1"
         )
     ]
 )
