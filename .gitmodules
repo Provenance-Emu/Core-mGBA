@@ -1,0 +1,4 @@
+[submodule "mgba"]
+	path = mgba
+	url = https://github.com/Provenance-Emu/mgba.git
+	branch = Provenance-master
