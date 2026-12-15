@@ -210,6 +210,9 @@ static void run_gba(void) {
     if (width != 240 || height != 160) fail(15, "the GBA frame is not 240x160");
     mColor pixel = video[0];
     if (pixel == (mColor) 0x1234) fail(16, "no GBA video was written");
+    // 0x001F is full red in the GBA's 15-bit colour: red high, green and blue off.
+    if ((pixel & M_COLOR_RED) < 0xF0 || (pixel & (M_COLOR_GREEN | M_COLOR_BLUE)))
+        fail(16, "the GBA backdrop is not red");
     for (unsigned y = 0; y < height; y++)
         for (unsigned x = 0; x < width; x++)
             if (video[y * MAX_WIDTH + x] != pixel) fail(16, "the GBA frame is not the backdrop colour");

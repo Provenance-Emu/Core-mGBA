@@ -118,4 +118,20 @@
 #error "Core-mGBA: libmGBA is built with HAVE_XLOCALE=1"
 #endif
 
+/* Options that libmGBA is built without. Each one changes a public struct or
+ * typedef (mColor, struct mCore, struct mCoreThread), so a consumer that turns
+ * one on would read the library's data with the wrong layout. */
+#ifdef COLOR_16_BIT
+#error "Core-mGBA: libmGBA is built without COLOR_16_BIT"
+#endif
+#ifdef COLOR_5_6_5
+#error "Core-mGBA: libmGBA is built without COLOR_5_6_5"
+#endif
+#ifdef ENABLE_DEBUGGERS
+#error "Core-mGBA: libmGBA is built without ENABLE_DEBUGGERS"
+#endif
+#ifdef ENABLE_SCRIPTING
+#error "Core-mGBA: libmGBA is built without ENABLE_SCRIPTING"
+#endif
+
 #endif

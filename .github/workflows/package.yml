@@ -3,8 +3,9 @@ name: Package XCFramework
 # Builds and verifies the archive on pushes to Provenance/spm and on pull requests.
 # Releases are by hand for now: run it with a version. The repository has old tags up
 # to v0.8.4 without releases, so an automatic patch release would take v0.8.5 instead
-# of the planned first release, v0.9.0. After v0.9.0, drop `inputs.version != ''`
-# from the release condition below so merges release the next patch again.
+# of the planned first release, v0.9.0. After v0.9.0, set the release condition back to
+# `github.ref == 'refs/heads/Provenance/spm' && (github.event_name == 'push' || inputs.version != '')`
+# so merges release the next patch again.
 # https://github.com/Provenance-Emu/.github/tree/main/scripts/core
 on:
   push:

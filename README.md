@@ -22,7 +22,7 @@ Game Boy Color games.
   `Provenance/spm` and on pull requests. Releases are cut by hand for now (run it with a
   version): the repository has old tags up to v0.8.4 without releases, so an automatic
   release would take v0.8.5. Once v0.9.0 is out, merges can release patches automatically
-  again by dropping the version condition on the `release` job. See
+  again by putting `github.event_name == 'push' ||` back into the `release` job's condition. See
   [scripts/core](https://github.com/Provenance-Emu/.github/tree/main/scripts/core).
 
 Headers install as `mgba/...` and `mgba-util/...`, as in mGBA's own `include/` tree.

@@ -352,7 +352,9 @@
     "mgba/gb/core.h",
     "mgba/gb/interface.h",
     "mgba/gba/core.h",
-    "mgba/gba/interface.h"
+    "mgba/gba/interface.h",
+    "mgba-util/audio-buffer.h",
+    "mgba-util/vfs.h"
   ],
   "smoke": "smoke/main.c",
   "smoke_flags": [
