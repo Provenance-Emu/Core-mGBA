@@ -360,5 +360,8 @@
   "smoke_flags": [
     "-std=gnu11"
   ],
-  "link": []
+  "link": [],
+  "link_frameworks": [
+    "CoreFoundation"
+  ]
 }
