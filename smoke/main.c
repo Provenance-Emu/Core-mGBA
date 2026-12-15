@@ -1,7 +1,10 @@
-// Boots a generated Game Boy program through mGBA's core API, as Provenance's
-// bridge does, and checks video, audio, memory and save states.
+// Boots generated Game Boy and Game Boy Advance programs through mGBA's core
+// API, as Provenance's bridge does, and checks video, audio, memory and save
+// states. It is built without the library's macros, as a consumer is: the
+// headers bring them in through mgba/flags.h.
 #include <mgba/core/core.h>
 #include <mgba/gb/core.h>
+#include <mgba/gba/core.h>
 #include <mgba-util/audio-buffer.h>
 #include <mgba-util/vfs.h>
 
@@ -18,6 +21,7 @@ static void fail(int code, const char *what) {
 
 #define ROM_SIZE 0x8000
 static uint8_t rom[ROM_SIZE];
+static uint8_t gba_rom[0x200];
 
 // The program starts a 440 Hz square wave on sound channel 2, sets the
 // background palette so colour 0 is the darkest shade, then counts at $C000
@@ -55,6 +59,35 @@ static void build_rom(void) {
     rom[0x14F] = global & 0xFF;
 }
 
+static void put32(uint8_t *at, uint32_t word) {
+    at[0] = word; at[1] = word >> 8; at[2] = word >> 16; at[3] = word >> 24;
+}
+
+// The ARM program sets the backdrop colour to red with no layers on, then
+// counts at 0x03000000 (internal work RAM) forever.
+static void build_gba_rom(void) {
+    put32(&gba_rom[0x00], 0xEA00002E);  // b 0xC0
+    memcpy(&gba_rom[0xA0], "CORESMOKE", 9);
+    gba_rom[0xB2] = 0x96;
+    uint8_t complement = 0;
+    for (size_t i = 0xA0; i <= 0xBC; i++) complement -= gba_rom[i];
+    gba_rom[0xBD] = complement - 0x19;
+    static const uint32_t program[] = {
+        0xE3A00405,  // mov r0, #0x05000000
+        0xE3A0101F,  // mov r1, #0x1F
+        0xE1C010B0,  // strh r1, [r0]: backdrop red
+        0xE3A00301,  // mov r0, #0x04000000
+        0xE3A01000,  // mov r1, #0
+        0xE1C010B0,  // strh r1, [r0]: DISPCNT mode 0, no layers
+        0xE3A00403,  // mov r0, #0x03000000
+        0xE2811001,  // loop: add r1, r1, #1
+        0xE5801000,  // str r1, [r0]
+        0xEAFFFFFC,  // b loop
+    };
+    for (size_t i = 0; i < sizeof program / sizeof *program; i++)
+        put32(&gba_rom[0xC0 + 4 * i], program[i]);
+}
+
 #define MAX_WIDTH 256
 #define MAX_HEIGHT 224
 static mColor video[MAX_WIDTH * MAX_HEIGHT];
@@ -74,7 +107,7 @@ static size_t drain_audio(struct mCore *core, int16_t *low, int16_t *high) {
     return total;
 }
 
-int main(void) {
+static void run_gb(void) {
     build_rom();
 
     struct mCore *core = GBCoreCreate();
@@ -110,6 +143,7 @@ int main(void) {
     // The frame was drawn over the fill value, mostly in colour 0, which the
     // palette makes shade 3. (Skipping the boot ROM leaves its logo tiles in VRAM.)
     core->currentVideoSize(core, &width, &height);
+    if (width != 160 || height != 144) fail(3, "the Game Boy frame is not 160x144");
     mColor pixel = video[0];
     if (pixel == (mColor) 0x1234) fail(6, "no video was written");
     size_t background = 0;
@@ -138,6 +172,70 @@ int main(void) {
     core->unloadROM(core);
     mCoreConfigDeinit(&core->config);
     core->deinit(core);
-    printf("smoke: ok (%ux%u, %zu audio frames)\n", width, height, samples);
+    printf("smoke: Game Boy ok (%ux%u, %zu audio frames)\n", width, height, samples);
+}
+
+static void run_gba(void) {
+    build_gba_rom();
+
+    struct mCore *core = GBACoreCreate();
+    if (!core) fail(11, "GBACoreCreate failed");
+    if (!core->init(core)) fail(12, "GBA core init failed");
+    mCoreInitConfig(core, NULL);
+    core->opts.skipBios = true;
+
+    for (size_t i = 0; i < MAX_WIDTH * MAX_HEIGHT; i++) video[i] = (mColor) 0x1234;
+    core->setVideoBuffer(core, video, MAX_WIDTH);
+    core->setAudioBufferSize(core, 2048);
+
+    struct VFile *vf = VFileFromConstMemory(gba_rom, sizeof gba_rom);
+    if (!vf || !core->loadROM(core, vf)) fail(13, "GBA loadROM failed");
+    core->reset(core);
+
+    int16_t low = INT16_MAX, high = INT16_MIN;
+    for (int frame = 0; frame < 30; frame++) {
+        core->runFrame(core);
+        drain_audio(core, &low, &high);
+    }
+
+    // The program counts in work RAM, so the CPU ran.
+    uint32_t first = core->busRead32(core, 0x03000000);
+    core->runFrame(core);
+    drain_audio(core, &low, &high);
+    if (core->busRead32(core, 0x03000000) == first) fail(14, "the GBA program did not run");
+
+    // Every pixel is the red backdrop.
+    unsigned width = 0, height = 0;
+    core->currentVideoSize(core, &width, &height);
+    if (width != 240 || height != 160) fail(15, "the GBA frame is not 240x160");
+    mColor pixel = video[0];
+    if (pixel == (mColor) 0x1234) fail(16, "no GBA video was written");
+    for (unsigned y = 0; y < height; y++)
+        for (unsigned x = 0; x < width; x++)
+            if (video[y * MAX_WIDTH + x] != pixel) fail(16, "the GBA frame is not the backdrop colour");
+
+    // A save state restores the counter.
+    size_t size = core->stateSize(core);
+    void *state = malloc(size);
+    if (!size || !state || !core->saveState(core, state)) fail(17, "GBA saveState failed");
+    uint32_t saved = core->busRead32(core, 0x03000000);
+    for (int frame = 0; frame < 5; frame++) {
+        core->runFrame(core);
+        drain_audio(core, &low, &high);
+    }
+    if (core->busRead32(core, 0x03000000) == saved) fail(18, "the GBA counter stopped");
+    if (!core->loadState(core, state)) fail(17, "GBA loadState failed");
+    if (core->busRead32(core, 0x03000000) != saved) fail(18, "the state did not restore the GBA counter");
+    free(state);
+
+    core->unloadROM(core);
+    mCoreConfigDeinit(&core->config);
+    core->deinit(core);
+    printf("smoke: Game Boy Advance ok (%ux%u)\n", width, height);
+}
+
+int main(void) {
+    run_gb();
+    run_gba();
     return 0;
 }

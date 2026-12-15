@@ -11,11 +11,18 @@ Game Boy Color games.
 - `provenance/version.c`: replaces mGBA's CMake-generated `version.c`. Keep it in step
   with the submodule commit.
 - `engine.json`: the source list and defines from Provenance's `Cores/mGBA/Package.swift`
-  (`MINIMAL_CORE`, `DISABLE_THREADING`, VFS on, no zip/PNG/sqlite). Code that includes
-  the headers must define the same macros so mGBA's structs have the same layout.
-- `smoke/main.c`: boots a generated Game Boy program and checks video, audio and save states.
-- `.github/workflows/package.yml`: builds and checks the `libmGBA` XCFramework on every
-  push and pull request, and releases it. See
+  (`MINIMAL_CORE`, `DISABLE_THREADING`, VFS on, no zip/PNG/sqlite).
+- `provenance/flags.h`: those defines, installed as `mgba/flags.h`. The installed
+  `mgba-util/common.h` includes it first, so code that imports the module or includes any
+  header gets the same struct layout as the library without passing the macros. A
+  different value for one of them is a compile error. Keep it in step with `engine.json`.
+- `smoke/main.c`: boots generated Game Boy and Game Boy Advance programs, built without
+  the macros as a consumer is, and checks video, audio, memory and save states.
+- `.github/workflows/package.yml`: builds and checks the `libmGBA` XCFramework on pushes to
+  `Provenance/spm` and on pull requests. Releases are cut by hand for now (run it with a
+  version): the repository has old tags up to v0.8.4 without releases, so an automatic
+  release would take v0.8.5. Once v0.9.0 is out, merges can release patches automatically
+  again by dropping the version condition on the `release` job. See
   [scripts/core](https://github.com/Provenance-Emu/.github/tree/main/scripts/core).
 
 Headers install as `mgba/...` and `mgba-util/...`, as in mGBA's own `include/` tree.

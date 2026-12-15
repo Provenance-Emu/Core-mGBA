@@ -159,6 +159,7 @@
     "mgba/src"
   ],
   "headers": {
+    "provenance/flags.h": "mgba/flags.h",
     "mgba/include/mgba-util/audio-buffer.h": "mgba-util/audio-buffer.h",
     "mgba/include/mgba-util/audio-resampler.h": "mgba-util/audio-resampler.h",
     "mgba/include/mgba-util/circle-buffer.h": "mgba-util/circle-buffer.h",
@@ -328,6 +329,14 @@
     "mgba/include/mgba/script/storage.h": "mgba/script/storage.h",
     "mgba/include/mgba/script/types.h": "mgba/script/types.h"
   },
+  "header_rewrites": {
+    "mgba-util/common.h": [
+      [
+        "#ifndef COMMON_H\n#define COMMON_H\n",
+        "#ifndef COMMON_H\n#define COMMON_H\n\n#include <mgba/flags.h> /* Core-mGBA: the build's macros, before any declaration */\n"
+      ]
+    ]
+  },
   "module_headers": [
     "mgba/core/cheats.h",
     "mgba/core/config.h",
@@ -347,30 +356,7 @@
   ],
   "smoke": "smoke/main.c",
   "smoke_flags": [
-    "-std=gnu11",
-    "-DM_CORE_GBA=1",
-    "-DM_CORE_GB=1",
-    "-DMINIMAL_CORE=1",
-    "-DDISABLE_THREADING=1",
-    "-DMGBA_STANDALONE=1",
-    "-D_DARWIN_C_SOURCE=1",
-    "-DENABLE_VFS=1",
-    "-DENABLE_VFS_FD=1",
-    "-DENABLE_DIRECTORIES=1",
-    "-DHAVE_FUTIMENS=1",
-    "-DHAVE_FUTIMES=1",
-    "-DHAVE_LOCALE=1",
-    "-DHAVE_LOCALTIME_R=1",
-    "-DHAVE_REALPATH=1",
-    "-DHAVE_SETLOCALE=1",
-    "-DHAVE_SNPRINTF_L=1",
-    "-DHAVE_STRDUP=1",
-    "-DHAVE_STRLCPY=1",
-    "-DHAVE_STRNDUP=1",
-    "-DHAVE_STRTOF_L=1",
-    "-DHAVE_USELOCALE=1",
-    "-DHAVE_VASPRINTF=1",
-    "-DHAVE_XLOCALE=1"
+    "-std=gnu11"
   ],
   "link": []
 }
